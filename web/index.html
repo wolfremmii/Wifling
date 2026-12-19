@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffc93c">
+  <title>Wifling</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <p id="offline" class="offline" role="alert" hidden>
+    Can't reach the computer. Check that Wifling is still running and that this phone is on the same Wi-Fi.
+  </p>
+
+  <main>
+    <section id="throw" class="throw" aria-labelledby="throw-title">
+      <h1 id="throw-title">Send files to <span id="computer">your computer</span></h1>
+
+      <svg class="flight" viewBox="0 0 320 132" aria-hidden="true">
+        <path class="flight-track" d="M44 78 Q150 -38 258 52"/>
+        <path id="flown" class="flight-done" d="M44 78 Q150 -38 258 52" pathLength="1"/>
+        <rect class="device" x="28" y="82" width="26" height="44" rx="6"/>
+        <path class="device-detail" d="M37 120h8"/>
+        <rect class="device" x="226" y="66" width="72" height="46" rx="6"/>
+        <path class="device-detail" d="M250 126h24M262 112v14"/>
+        <g id="sheet" class="sheet">
+          <path d="M-9 -11h12l6 6v16h-18z"/>
+          <path class="sheet-fold" d="M3 -11v6h6"/>
+        </g>
+      </svg>
+
+      <input id="picker" class="picker" type="file" multiple>
+      <label for="picker" class="choose">Choose files</label>
+      <p id="status" class="status" role="status"></p>
+      <ul id="outgoing" class="rows"></ul>
+    </section>
+
+    <section class="catch" aria-labelledby="catch-title">
+      <h2 id="catch-title">Save to this phone</h2>
+      <ul id="incoming" class="rows"></ul>
+      <p id="empty" class="empty" hidden>
+        Nothing to save yet. On the computer, drop files onto the Wifling program, then scan the new code.
+      </p>
+    </section>
+  </main>
+  <noscript><p class="offline">Wifling needs JavaScript to send files. Turn it on and reload the page.</p></noscript>
+</body>
+</html>

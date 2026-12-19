@@ -1,0 +1,275 @@
+:root {
+  --sun: #ffc93c;
+  --ink: #1b2340;
+  --page: #ffffff;
+  --text: #1b2340;
+  --quiet: #59617d;
+  --line: #dde1ec;
+  --press: #eef1f8;
+  --fault: #a3160f;
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, "Segoe UI", Roboto, sans-serif;
+  font-size: 100%;
+  line-height: 1.45;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1b2340;
+    --text: #f4f6fc;
+    --quiet: #b3bbd6;
+    --line: #343e63;
+    --press: #27315a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--page);
+  color: var(--text);
+  -webkit-text-size-adjust: 100%;
+}
+
+main {
+  display: grid;
+  min-height: 100dvh;
+  grid-template-rows: auto 1fr;
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+h1 {
+  max-width: 14ch;
+  font-size: clamp(2rem, 9vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Sending: the same yellow field in light and dark mode. */
+
+.throw {
+  padding: calc(1.75rem + env(safe-area-inset-top)) 1.25rem 1.75rem;
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.throw.is-target {
+  box-shadow: inset 0 0 0 6px var(--ink);
+}
+
+.flight {
+  display: block;
+  width: 100%;
+  max-width: 26rem;
+  margin: 0.75rem 0 1.25rem;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.flight-track {
+  stroke-width: 3;
+  stroke-dasharray: 0.1 9;
+}
+
+.flight-done {
+  stroke-width: 4;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  visibility: hidden;
+}
+
+.is-flying .flight-done {
+  visibility: visible;
+}
+
+.device {
+  fill: var(--sun);
+  stroke-width: 4;
+}
+
+.device-detail {
+  stroke-width: 4;
+}
+
+.sheet {
+  fill: #ffffff;
+  stroke-width: 3;
+}
+
+.sheet-fold {
+  fill: none;
+}
+
+.picker {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.choose {
+  display: block;
+  max-width: 26rem;
+  padding: 1rem 1.5rem;
+  border-radius: 1rem;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.choose:active {
+  transform: translateY(2px);
+}
+
+.picker:focus-visible + .choose {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.status {
+  min-height: 1.45em;
+  margin-top: 0.875rem;
+  font-weight: 600;
+}
+
+/* Receiving */
+
+.catch {
+  padding: 1.75rem 1.25rem calc(2rem + env(safe-area-inset-bottom));
+}
+
+.catch .rows {
+  margin-top: 0.75rem;
+}
+
+.empty {
+  max-width: 34ch;
+  margin-top: 0.5rem;
+  color: var(--quiet);
+}
+
+/* Both lists */
+
+.rows {
+  max-width: 40rem;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 1rem;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 0.5rem 0;
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.throw .row + .row {
+  border-color: rgb(27 35 64 / 0.22);
+}
+
+.name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  color: var(--quiet);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.throw .detail {
+  color: var(--ink);
+}
+
+.throw .is-failed .detail {
+  color: var(--fault);
+  font-weight: 600;
+}
+
+.action {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  min-height: 2.75rem;
+  padding: 0.625rem 1.125rem;
+  border: 2px solid currentColor;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.action:active {
+  background: var(--press);
+}
+
+.throw .action:active {
+  background: rgb(27 35 64 / 0.12);
+}
+
+.action:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+.offline {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: calc(0.875rem + env(safe-area-inset-top)) 1.25rem 0.875rem;
+  background: var(--fault);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+@media (min-width: 52rem) {
+  main {
+    grid-template-rows: none;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .throw,
+  .catch {
+    padding: 3rem;
+  }
+}
