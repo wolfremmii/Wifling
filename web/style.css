@@ -305,6 +305,38 @@ a.row:focus-visible,
   outline-offset: 2px;
 }
 
+/* The page with the QR code, shown on the computer. */
+
+.connect {
+  min-height: 100vh;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+.code {
+  width: min(100%, 20rem);
+  aspect-ratio: 1;
+  border-radius: 15px;
+}
+
+.connect-title {
+  margin-bottom: 0.25rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.connect-hint {
+  max-width: 24rem;
+  color: var(--quiet);
+  font-size: 0.9375rem;
+}
+
+.address {
+  color: var(--accent-light);
+  overflow-wrap: anywhere;
+}
+
 .unseen {
   position: absolute;
   width: 1px;

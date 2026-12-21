@@ -1,5 +1,5 @@
 //! Wifling sends files between a computer and a phone over Wi-Fi. It starts a small web server
-//! and prints a QR code with its address; the phone needs only a browser.
+//! and shows a QR code with its address; the phone needs only a browser.
 
 mod names;
 mod network;
@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::Parser;
-use qrcode::render::unicode::Dense1x2;
+use qrcode::render::{svg, unicode::Dense1x2};
 use qrcode::{EcLevel, QrCode};
 use tokio::net::TcpListener;
 
@@ -41,6 +41,10 @@ struct Args {
     /// Address of this computer, if the wrong one was chosen
     #[arg(long, value_name = "ADDRESS")]
     ip: Option<Ipv4Addr>,
+
+    /// Show the QR code in this window instead of the browser
+    #[arg(long)]
+    no_browser: bool,
 }
 
 #[tokio::main]
@@ -96,11 +100,21 @@ async fn run(args: Args) -> Result<(), String> {
     let token = random_code().map_err(|error| error.to_string())?;
     let url = format!("http://{ip}:{port}/{token}/");
 
-    greet(&url, &inbox, sources.len(), &addresses)?;
+    let code =
+        QrCode::with_error_correction_level(&url, EcLevel::M).map_err(|error| error.to_string())?;
+
+    // The listener is already open, so the browser can connect before the server starts.
+    let in_browser = !args.no_browser && open::that_detached(format!("{url}computer")).is_ok();
+    if !in_browser {
+        print_code(&code);
+    }
+    greet(&url, in_browser, &inbox, sources.len(), &addresses);
 
     let router = server::router(server::Settings {
         token,
         computer: computer_name(),
+        address: url,
+        code: code.render::<svg::Color>().build(),
         shared: share::Shared::new(sources),
         inbox,
     });
@@ -143,22 +157,30 @@ async fn listen(ip: Ipv4Addr, port: Option<u16>) -> Result<TcpListener, String> 
     })
 }
 
-fn greet(
-    url: &str,
-    inbox: &Option<PathBuf>,
-    shared: usize,
-    others: &[network::Candidate],
-) -> Result<(), String> {
-    let code = QrCode::with_error_correction_level(url, EcLevel::L)
-        .map_err(|error| error.to_string())?
+/// Draws the code with characters. How square it looks depends on the font of the terminal.
+fn print_code(code: &QrCode) {
+    let picture = code
         .render::<Dense1x2>()
         // Terminals are usually dark, so the light squares are the ones that get drawn.
         .dark_color(Dense1x2::Light)
         .light_color(Dense1x2::Dark)
         .build();
+    println!("\n{picture}");
+}
 
-    println!("\n{code}\n");
-    println!("  Scan the code with your phone's camera, or open {url}");
+fn greet(
+    url: &str,
+    in_browser: bool,
+    inbox: &Option<PathBuf>,
+    shared: usize,
+    others: &[network::Candidate],
+) {
+    if in_browser {
+        println!("\n  Scan the QR code in your browser with your phone's camera.");
+        println!("  If it did not open, go to {url}computer");
+    } else {
+        println!("\n  Scan the code with your phone's camera, or open {url}");
+    }
     println!("  The phone must be on the same Wi-Fi.\n");
     if shared > 0 {
         println!(
@@ -174,7 +196,6 @@ fn greet(
         println!("  Page does not open? Try --ip with {}", list.join(" or "));
     }
     println!("  To stop     press Ctrl+C or close this window\n");
-    Ok(())
 }
 
 fn computer_name() -> String {

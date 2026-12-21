@@ -10,7 +10,7 @@ use axum::body::Body;
 use axum::extract::{Path as UrlPath, Query, Request, State};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
-use axum::response::{IntoResponse, Json, Response};
+use axum::response::{Html, IntoResponse, Json, Response};
 use axum::routing::{get, put};
 use futures_util::StreamExt;
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
@@ -36,6 +36,9 @@ pub struct Settings {
     /// The secret part of the address. Every page and file is behind it.
     pub token: String,
     pub computer: String,
+    /// The address of the phone page and its QR code as an SVG picture.
+    pub address: String,
+    pub code: String,
     pub shared: Shared,
     /// Where files from the phone go. `None` turns receiving off.
     pub inbox: Option<PathBuf>,
@@ -64,6 +67,8 @@ pub fn router(settings: Settings) -> Router {
             &at("icon.svg"),
             get(|| asset("image/svg+xml", include_str!("../web/icon.svg"))),
         )
+        .route(&at("computer"), get(computer_page))
+        .route(&at("qr.svg"), get(code))
         .route(&at("api/files"), get(list))
         .route(&at("api/upload"), put(upload))
         .route(&at("files/{id}"), get(download))
@@ -77,6 +82,15 @@ async fn asset(kind: &'static str, text: &'static str) -> Response {
         text,
     )
         .into_response()
+}
+
+/// The page the computer opens for itself: a QR code to scan with the phone.
+async fn computer_page(State(app): App) -> Html<String> {
+    Html(include_str!("../web/computer.html").replace("{{address}}", &app.address))
+}
+
+async fn code(State(app): App) -> Response {
+    ([(header::CONTENT_TYPE, "image/svg+xml")], app.code.clone()).into_response()
 }
 
 /// Headers that keep the secret address and the files inside this page.
@@ -338,6 +352,8 @@ mod tests {
             let router = router(Settings {
                 token: TOKEN.to_owned(),
                 computer: "TEST-PC".to_owned(),
+                address: format!("http://192.168.1.2:8787/{TOKEN}/"),
+                code: "<svg/>".to_owned(),
                 shared: Shared::new(vec![out]),
                 inbox: receives.then(|| folder.path().join("in")),
             });
@@ -397,6 +413,10 @@ mod tests {
             "/",
             "/wrong/",
             "/wrong/api/files",
+            "/wrong/computer",
+            "/wrong/qr.svg",
+            "/computer",
+            "/qr.svg",
             "/api/files",
             "/app.js",
             &file,
@@ -410,7 +430,7 @@ mod tests {
     #[tokio::test]
     async fn serves_the_page_with_protective_headers() {
         let setup = Setup::new(true);
-        for path in ["", "app.js", "style.css", "icon.svg"] {
+        for path in ["", "app.js", "style.css", "icon.svg", "computer", "qr.svg"] {
             let (status, headers, body) = setup.get(&format!("/{TOKEN}/{path}")).await;
             assert_eq!(status, StatusCode::OK, "{path}");
             assert!(!body.is_empty());
@@ -418,6 +438,21 @@ mod tests {
             assert_eq!(headers[header::CACHE_CONTROL], "no-store");
             assert!(headers.contains_key(header::CONTENT_SECURITY_POLICY));
         }
+    }
+
+    #[tokio::test]
+    async fn the_computer_page_shows_the_address() {
+        let setup = Setup::new(true);
+        let (_, headers, body) = setup.get(&format!("/{TOKEN}/computer")).await;
+        let page = String::from_utf8(body).unwrap();
+        assert!(
+            headers[header::CONTENT_TYPE]
+                .to_str()
+                .unwrap()
+                .starts_with("text/html")
+        );
+        assert!(page.contains(&format!("href=\"http://192.168.1.2:8787/{TOKEN}/\"")));
+        assert!(!page.contains("{{"));
     }
 
     #[tokio::test]

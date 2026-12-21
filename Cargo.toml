@@ -14,8 +14,9 @@ dirs = "7.0.0"
 futures-util = "0.3.34"
 getrandom = "0.4.4"
 if-addrs = "0.16.0"
+open = "5.4.5"
 percent-encoding = "2.3.2"
-qrcode = { version = "0.15.0", default-features = false }
+qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }
 serde = { version = "1.0.230", features = ["derive"] }
 tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "net", "fs", "signal", "io-util", "time"] }
 tower = { version = "0.5.3", features = ["util"] }

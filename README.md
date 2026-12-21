@@ -22,8 +22,9 @@ the phone's browser does the rest: no app, no account, no cloud.
 
 ## Usage
 
-Start Wifling and scan the code with the phone's camera. Both devices must be on the same Wi-Fi.
-When Windows Firewall asks, allow access for private networks.
+Start Wifling. A page with a QR code opens in the computer's browser: scan it with the phone's
+camera. Both devices must be on the same Wi-Fi. When Windows Firewall asks, allow access for private
+networks.
 
 **From the phone:** tap *Send files*. They are saved to `Downloads\Wifling`.
 
@@ -43,6 +44,7 @@ themselves.
 | `--send-only` | Do not accept files from the phone |
 | `--port <PORT>` | Use this port instead of 8787 |
 | `--ip <ADDRESS>` | Use another address of this computer |
+| `--no-browser` | Show the QR code in the terminal instead of the browser |
 
 ## If the page does not open
 
@@ -80,7 +82,7 @@ Run the checks with `cargo test` and `cargo clippy --all-targets`.
 | `src/share.rs` | List of shared files |
 | `src/names.rs` | Safe names for received files |
 | `src/network.rs` | Choosing the Wi-Fi address |
-| `web/` | The phone page, built into the program |
+| `web/` | The phone page and the page with the QR code, built into the program |
 
 ## License
 
