@@ -20,6 +20,14 @@ the phone's browser does the rest: no app, no account, no cloud.
   upload does not leave half a file.
 - **One file.** The program is a single executable of about 3 MB.
 
+## Installation
+
+There is nothing to install. Download `wifling-<version>-win64.zip` from the
+[Releases](../../releases) page, extract it and run `wifling.exe`. Windows 10 or 11 is required.
+
+The program is not signed, so Windows may warn about an unknown publisher the first time. Choose
+*More info*, then *Run anyway*, or [build it yourself](#building).
+
 ## Usage
 
 Start Wifling. A page with a QR code opens in the computer's browser: scan it with the phone's
@@ -72,6 +80,7 @@ cargo build --release
 ```
 
 The program appears in `target/release`. It is developed and tested on Windows 10.
+`.\build.ps1` also packs the archive for a release into `dist`.
 
 Run the checks with `cargo test` and `cargo clippy --all-targets`.
 
