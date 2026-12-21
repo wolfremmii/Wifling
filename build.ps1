@@ -4,8 +4,18 @@ $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $target = 'x86_64-pc-windows-msvc'
 
-cargo build --release --locked
+# The compiler writes the paths of source files into the program, and they contain the user name.
+$cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }
+$flags = "'--remap-path-prefix=$cargoHome=cargo', '--remap-path-prefix=$PSScriptRoot=wifling'"
+cargo build --release --locked --config "target.$target.rustflags=[$flags]"
 if ($LASTEXITCODE -ne 0) { Write-Host 'Build failed' -ForegroundColor Red; exit 1 }
+$bytes = [IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'target\release\wifling.exe'))
+foreach ($encoding in [Text.Encoding]::UTF8, [Text.Encoding]::Unicode) {
+    if ($encoding.GetString($bytes).Contains($env:USERPROFILE)) {
+        Write-Host "The program contains the path $env:USERPROFILE" -ForegroundColor Red
+        exit 1
+    }
+}
 
 $version = (Select-String -Path Cargo.toml -Pattern '^version = "([\d.]+)"').Matches[0].Groups[1].Value
 $folder = "dist\wifling-$version"
@@ -14,7 +24,6 @@ New-Item -ItemType Directory -Force $folder | Out-Null
 Copy-Item target\release\wifling.exe, LICENSE $folder
 
 # The libraries are built into the program, and their licenses ask to be passed on with it.
-$cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }
 $sources = Join-Path $cargoHome 'registry\src'
 $libraries = cargo tree --locked --edges normal --target $target --prefix none --format '{p}|{l}' |
     Where-Object { $_ -match '^(\S+) v(\S+).*\|(.*?)( \(\*\))?$' -and $Matches[1] -ne 'wifling' } |

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-21)
+
+- The program no longer contains folder names of the computer it was built on.
+
 ## 0.2.0 (2026-12-21)
 
 - Russian interface. The phone page follows the language of the phone; the program window and the page
