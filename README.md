@@ -7,7 +7,7 @@ the phone's browser does the rest: no app, no account, no cloud.
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 <p align="center">
-  <img src="assets/phone.jpg" width="320" alt="Wifling page on a phone: a sheet of paper flies along an arc from the phone to the computer while a photo is being sent">
+  <img src="assets/phone.jpg" width="320" alt="Wifling page on a phone: a photo is being sent, with its preview and a progress bar, above the list of files on the computer">
 </p>
 
 ## Features
@@ -15,7 +15,7 @@ the phone's browser does the rest: no app, no account, no cloud.
 - **Both directions.** Send photos from the phone, save files from the computer.
 - **Nothing to install on the phone.** Any modern browser works.
 - **Big files.** Files are streamed, not loaded into memory. Interrupted downloads can be resumed.
-- **Real progress.** The sheet on the page moves as the bytes do.
+- **Clear progress.** The page shows a preview of the photo being sent and how much is left.
 - **Nothing is overwritten.** A second `photo.jpg` is saved as `photo (2).jpg`, and an interrupted
   upload does not leave half a file.
 - **One file.** The program is a single executable of about 3 MB.
@@ -25,7 +25,7 @@ the phone's browser does the rest: no app, no account, no cloud.
 Start Wifling and scan the code with the phone's camera. Both devices must be on the same Wi-Fi.
 When Windows Firewall asks, allow access for private networks.
 
-**From the phone:** tap *Choose files*. They are saved to `Downloads\Wifling`.
+**From the phone:** tap *Send files*. They are saved to `Downloads\Wifling`.
 
 **From the computer:** drag files or folders onto `wifling.exe`, or pass them on the command line:
 

@@ -4,13 +4,10 @@ const REFRESH_MS = 4000;
 
 const $ = (id) => document.getElementById(id);
 
-const throwArea = $("throw");
+const sender = $("sender");
 const picker = $("picker");
-const statusLine = $("status");
-const flown = $("flown");
-const sheet = $("sheet");
 
-let computer = "your computer";
+let computer = "the computer";
 let receives = true;
 
 function humanSize(bytes) {
@@ -27,19 +24,21 @@ function humanSize(bytes) {
 
 const countFiles = (count) => (count === 1 ? "1 file" : `${count} files`);
 
-/** A list row. File names go in as text, so they cannot inject markup. */
-function createRow(name, detail) {
-  const row = document.createElement("li");
-  row.className = "row";
-  const title = document.createElement("span");
-  title.className = "name";
-  title.textContent = name;
-  title.title = name;
-  const note = document.createElement("span");
-  note.className = "detail";
-  note.textContent = detail;
-  row.append(title, note);
-  return { row, note };
+function createText(className, text) {
+  const span = document.createElement("span");
+  span.className = className;
+  span.textContent = text;
+  return span;
+}
+
+function createIcon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", `#icon-${name}`);
+  svg.append(use);
+  return svg;
 }
 
 /* Sending */
@@ -55,9 +54,12 @@ function enqueue(files) {
     $("outgoing").replaceChildren();
   }
   for (const file of files) {
-    const { row, note } = createRow(file.name, "Waiting");
+    const row = document.createElement("li");
+    row.className = "row";
+    const note = createText("detail", "Waiting");
+    row.append(createText("name", file.name), note);
     $("outgoing").append(row);
-    batch.push({ file, row, note, loaded: 0, state: "waiting", retry: null });
+    batch.push({ file, row, note, loaded: 0, state: "waiting" });
   }
   sendNext();
 }
@@ -67,7 +69,7 @@ function sendNext() {
   if (sending) return;
   const item = batch.find((candidate) => candidate.state === "waiting");
   if (!item) {
-    drawProgress();
+    draw();
     return;
   }
   sending = true;
@@ -85,7 +87,7 @@ function sendNext() {
     } else {
       item.state = "sent";
       item.loaded = item.file.size;
-      item.note.textContent = `Sent, ${humanSize(item.file.size)}`;
+      item.note.textContent = "Sent";
     }
     sendNext();
   };
@@ -95,23 +97,23 @@ function sendNext() {
   request.open("PUT", `api/upload?name=${encodeURIComponent(item.file.name)}`);
   request.upload.onprogress = (event) => {
     item.loaded = Math.min(event.loaded, item.file.size);
-    drawProgress();
+    draw();
   };
   request.onload = () => {
     if (request.status === 200) finish(null);
     else if (request.status === 404) finish("This link is out of date. Scan the new code.");
     else finish(request.responseText || "The computer refused the file.");
   };
-  request.onerror = () => finish("Not sent. The connection was lost.");
-  request.onabort = () => finish("Not sent. The transfer was stopped.");
+  request.onerror = () => finish("Not sent, the connection was lost.");
+  request.onabort = () => finish("Not sent, the transfer was stopped.");
   request.send(item.file);
-  drawProgress();
+  draw();
 }
 
 function addRetry(item) {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "action";
+  button.className = "retry";
   button.textContent = "Try again";
   button.setAttribute("aria-label", `Try again: ${item.file.name}`);
   button.onclick = () => {
@@ -124,40 +126,68 @@ function addRetry(item) {
   item.row.append(button);
 }
 
-function drawProgress() {
-  const sent = batch.filter((item) => item.state === "sent").length;
-  const failed = batch.filter((item) => item.state === "failed").length;
-  const active = batch.filter((item) => item.state !== "failed");
-  const total = active.reduce((sum, item) => sum + item.file.size, 0);
-  const loaded = active.reduce((sum, item) => sum + item.loaded, 0);
+/** Shows the current file on the card, or the result when nothing is being sent. */
+function draw() {
   const current = batch.find((item) => item.state === "sending");
+  const sent = batch.filter((item) => item.state === "sent");
+  const failed = batch.length - sent.length;
+  // A single file stays on the card when it is sent; several are summed up.
+  const featured = current ?? (batch.length === 1 && sent.length === 1 ? sent[0] : null);
+
+  $("card").hidden = batch.length === 0;
+  for (const item of batch) item.row.hidden = item === featured;
 
   if (current) {
-    const percent = current.file.size ? Math.floor((current.loaded / current.file.size) * 100) : 0;
-    current.note.textContent = `${percent}% of ${humanSize(current.file.size)}`;
-    setStatus(`Sending ${sent + 1} of ${active.length}, ${humanSize(loaded)} of ${humanSize(total)}`);
-  } else if (failed) {
-    setStatus(sent ? `${countFiles(sent)} sent, ${failed} not sent` : `${countFiles(failed)} not sent`);
-  } else if (sent) {
-    setStatus(`${countFiles(sent)} saved on ${computer}`);
+    const position = batch.indexOf(current) + 1;
+    showNow({
+      title: current.file.name,
+      detail: batch.length > 1 ? `${position} of ${batch.length}` : `Sending to ${computer}`,
+      done: current.file.size ? current.loaded / current.file.size : 0,
+      loaded: humanSize(current.loaded),
+      total: humanSize(current.file.size),
+    });
+  } else if (batch.length > 0) {
+    const size = humanSize(sent.reduce((sum, item) => sum + item.file.size, 0));
+    const result = sent.length ? `${countFiles(sent.length)} sent` : `${countFiles(failed)} not sent`;
+    const detail = sent.length && failed ? `${failed} not sent` : sent.length ? `Saved on ${computer}` : "";
+    showNow({
+      title: featured ? featured.file.name : result,
+      detail,
+      done: sent.length / batch.length,
+      loaded: "",
+      total: sent.length ? size : "",
+    });
+    $("status").textContent = `${result}. ${detail}`;
   }
 
-  const done = total ? loaded / total : sent ? 1 : 0;
-  throwArea.classList.toggle("is-flying", done > 0);
-  moveSheet(done);
+  $("cover-icon").setAttribute("href", !current && failed === 0 ? "#icon-done" : "#icon-file");
+  showPreview(featured?.file ?? null);
 }
 
-function setStatus(text) {
-  if (statusLine.textContent !== text) statusLine.textContent = text;
+function showNow({ title, detail, done, loaded, total }) {
+  $("now-title").textContent = title;
+  $("now-detail").textContent = detail;
+  $("bar").style.transform = `scaleX(${done})`;
+  $("loaded").textContent = loaded;
+  $("total").textContent = total;
 }
 
-/** The sheet flies from the phone to the computer as the bytes do. */
-function moveSheet(done) {
-  flown.style.strokeDashoffset = String(1 - done);
-  const point = flown.getPointAtLength(flown.getTotalLength() * done);
-  const tilt = -24 + done * 48;
-  sheet.setAttribute("transform", `translate(${point.x} ${point.y}) rotate(${tilt})`);
+let previewed = null;
+
+/** Puts a photo in place of the file icon. Formats the browser cannot show keep the icon. */
+function showPreview(file) {
+  if (file === previewed) return;
+  previewed = file;
+  const image = $("preview");
+  if (image.src) URL.revokeObjectURL(image.src);
+  image.hidden = true;
+  image.removeAttribute("src");
+  if (file?.type.startsWith("image/")) image.src = URL.createObjectURL(file);
 }
+
+$("preview").addEventListener("load", (event) => {
+  event.target.hidden = false;
+});
 
 picker.addEventListener("change", () => {
   enqueue([...picker.files]);
@@ -167,14 +197,14 @@ picker.addEventListener("change", () => {
 // A computer's browser can open the page too, and there files are easier to drop.
 document.addEventListener("dragover", (event) => {
   event.preventDefault();
-  throwArea.classList.toggle("is-target", receives);
+  sender.classList.toggle("is-target", receives);
 });
 document.addEventListener("dragleave", (event) => {
-  if (!event.relatedTarget) throwArea.classList.remove("is-target");
+  if (!event.relatedTarget) sender.classList.remove("is-target");
 });
 document.addEventListener("drop", (event) => {
   event.preventDefault();
-  throwArea.classList.remove("is-target");
+  sender.classList.remove("is-target");
   enqueue([...event.dataTransfer.files]);
 });
 
@@ -194,17 +224,22 @@ function showFiles(files) {
 
   $("incoming").replaceChildren(
     ...files.map((file) => {
-      const { row } = createRow(file.name, humanSize(file.size));
+      const item = document.createElement("li");
       const link = document.createElement("a");
-      link.className = "action";
+      link.className = "row";
       link.href = `files/${file.id}`;
       link.download = file.name;
-      link.textContent = "Save";
-      link.setAttribute("aria-label", `Save ${file.name}`);
-      row.append(link);
-      return row;
+      link.setAttribute("aria-label", `Save ${file.name}, ${humanSize(file.size)}`);
+      link.append(
+        createText("name", file.name),
+        createText("detail", humanSize(file.size)),
+        createIcon("save"),
+      );
+      item.append(link);
+      return item;
     }),
   );
+  $("incoming").hidden = files.length === 0;
   $("empty").hidden = files.length > 0;
 }
 
@@ -216,7 +251,7 @@ async function refresh() {
     computer = listing.computer;
     receives = listing.receives;
     $("computer").textContent = computer;
-    throwArea.hidden = !receives;
+    sender.hidden = !receives;
     showFiles(listing.files);
     $("offline").hidden = true;
   } catch {
@@ -233,5 +268,4 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refresh();
 });
 
-moveSheet(0);
 keepRefreshing();
