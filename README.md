@@ -18,6 +18,7 @@ the phone's browser does the rest: no app, no account, no cloud.
 - **Clear progress.** The page shows a preview of the photo being sent and how much is left.
 - **Nothing is overwritten.** A second `photo.jpg` is saved as `photo (2).jpg`, and an interrupted
   upload does not leave half a file.
+- **English and Russian.** The language is chosen by the settings of the phone and the computer.
 - **One file.** The program is a single executable of about 3 MB.
 
 ## Installation
@@ -53,6 +54,7 @@ themselves.
 | `--port <PORT>` | Use this port instead of 8787 |
 | `--ip <ADDRESS>` | Use another address of this computer |
 | `--no-browser` | Show the QR code in the terminal instead of the browser |
+| `--lang <en\|ru>` | Use this language in the window and on both pages |
 
 ## If the page does not open
 
@@ -91,6 +93,8 @@ Run the checks with `cargo test` and `cargo clippy --all-targets`.
 | `src/share.rs` | List of shared files |
 | `src/names.rs` | Safe names for received files |
 | `src/network.rs` | Choosing the Wi-Fi address |
+| `src/locale.rs` | Texts of the program window in English and Russian |
+| `web/text.js` | Texts of the pages in English and Russian |
 | `web/` | The phone page and the page with the QR code, built into the program |
 
 ## License

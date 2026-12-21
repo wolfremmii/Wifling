@@ -19,9 +19,9 @@ use tokio::io::{AsyncWriteExt, BufWriter};
 use tower::ServiceExt;
 use tower_http::services::ServeFile;
 
+use crate::locale::{self, Text};
 use crate::names;
 use crate::share::{Entry, Shared};
-use crate::size;
 
 /// An upload is dropped when the phone sends nothing for this long.
 const STALL_LIMIT: Duration = Duration::from_secs(120);
@@ -35,6 +35,10 @@ const HEADER_NAME: &AsciiSet = &NON_ALPHANUMERIC.remove(b'-').remove(b'.').remov
 pub struct Settings {
     /// The secret part of the address. Every page and file is behind it.
     pub token: String,
+    /// Texts of the program window.
+    pub text: &'static Text,
+    /// The language of the phone page. Empty means the language of the phone.
+    pub phone_language: &'static str,
     pub computer: String,
     /// The address of the phone page and its QR code as an SVG picture.
     pub address: String,
@@ -51,9 +55,10 @@ pub fn router(settings: Settings) -> Router {
     let at = |path: &str| format!("{root}/{path}");
 
     Router::new()
+        .route(&at(""), get(phone_page))
         .route(
-            &at(""),
-            get(|| asset("text/html", include_str!("../web/index.html"))),
+            &at("text.js"),
+            get(|| asset("text/javascript", include_str!("../web/text.js"))),
         )
         .route(
             &at("app.js"),
@@ -84,9 +89,18 @@ async fn asset(kind: &'static str, text: &'static str) -> Response {
         .into_response()
 }
 
-/// The page the computer opens for itself: a QR code to scan with the phone.
+async fn phone_page(State(app): App) -> Html<String> {
+    Html(include_str!("../web/index.html").replace("{{language}}", app.phone_language))
+}
+
+/// The page the computer opens for itself: a QR code to scan with the phone. It uses the same
+/// language as the program window.
 async fn computer_page(State(app): App) -> Html<String> {
-    Html(include_str!("../web/computer.html").replace("{{address}}", &app.address))
+    Html(
+        include_str!("../web/computer.html")
+            .replace("{{language}}", app.text.code)
+            .replace("{{address}}", &app.address),
+    )
 }
 
 async fn code(State(app): App) -> Response {
@@ -131,6 +145,7 @@ async fn download(
     UrlPath(id): UrlPath<String>,
     request: Request,
 ) -> Result<Response, Failure> {
+    let text = app.text;
     let entry = blocking(move || Ok(app.shared.find(&id)))
         .await?
         .ok_or(Failure::NotFound)?;
@@ -149,7 +164,8 @@ async fn download(
             .headers_mut()
             .insert(header::CONTENT_DISPOSITION, attachment(&entry.name));
         if from_start {
-            println!("  to phone    {} ({})", entry.name, size::human(entry.size));
+            let line = format!("{} ({})", entry.name, text.size(entry.size));
+            locale::row(text.to_phone, &line);
         }
     }
     Ok(response)
@@ -200,7 +216,8 @@ async fn upload(
     drop(file);
 
     let saved = blocking(move || partial.finish(&inbox, &name)).await?;
-    println!("  from phone  {saved} ({})", size::human(size));
+    let line = format!("{saved} ({})", app.text.size(size));
+    locale::row(app.text.from_phone, &line);
     Ok(Json(Received { name: saved, size }))
 }
 
@@ -297,6 +314,7 @@ impl From<io::Error> for Failure {
     }
 }
 
+/// The page shows its own translated message for each status. These are for other clients.
 impl IntoResponse for Failure {
     fn into_response(self) -> Response {
         let (status, message) = match self {
@@ -307,7 +325,7 @@ impl IntoResponse for Failure {
                 "The connection was interrupted.",
             ),
             Self::Disk(error) => {
-                eprintln!("  error       {error}");
+                eprintln!("  ! {error}");
                 if matches!(
                     error.kind(),
                     ErrorKind::StorageFull | ErrorKind::QuotaExceeded
@@ -351,6 +369,8 @@ mod tests {
             fs::write(folder.path().join("private.txt"), "private").unwrap();
             let router = router(Settings {
                 token: TOKEN.to_owned(),
+                text: locale::text(Some(locale::Language::Ru)),
+                phone_language: "",
                 computer: "TEST-PC".to_owned(),
                 address: format!("http://192.168.1.2:8787/{TOKEN}/"),
                 code: "<svg/>".to_owned(),
@@ -430,7 +450,15 @@ mod tests {
     #[tokio::test]
     async fn serves_the_page_with_protective_headers() {
         let setup = Setup::new(true);
-        for path in ["", "app.js", "style.css", "icon.svg", "computer", "qr.svg"] {
+        for path in [
+            "",
+            "app.js",
+            "text.js",
+            "style.css",
+            "icon.svg",
+            "computer",
+            "qr.svg",
+        ] {
             let (status, headers, body) = setup.get(&format!("/{TOKEN}/{path}")).await;
             assert_eq!(status, StatusCode::OK, "{path}");
             assert!(!body.is_empty());
@@ -452,6 +480,13 @@ mod tests {
                 .starts_with("text/html")
         );
         assert!(page.contains(&format!("href=\"http://192.168.1.2:8787/{TOKEN}/\"")));
+        assert!(page.contains("data-language=\"ru\""));
+        assert!(!page.contains("{{"));
+
+        // The phone page is left to the language of the phone.
+        let (_, _, body) = setup.get(&format!("/{TOKEN}/")).await;
+        let page = String::from_utf8(body).unwrap();
+        assert!(page.contains("data-language=\"\""));
         assert!(!page.contains("{{"));
     }
 

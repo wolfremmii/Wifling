@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-language="{{language}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,6 +8,7 @@
   <title>Wifling</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <script src="text.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -17,7 +18,7 @@
     <symbol id="icon-done" viewBox="0 0 24 24"><path d="M5 13l4.5 4.5L19 7"/></symbol>
   </svg>
 
-  <p id="offline" class="offline" role="alert" hidden>
+  <p id="offline" class="offline" role="alert" data-text="offline" hidden>
     Can't reach the computer. Check that Wifling is still running and that this phone is on the same Wi-Fi.
   </p>
 
@@ -27,7 +28,7 @@
       <p id="computer" class="computer"></p>
     </header>
 
-    <section id="sender" aria-label="Send to the computer">
+    <section id="sender" aria-label="Send to the computer" data-label="sendSection">
       <div id="card" class="card transfer" hidden>
         <div class="now">
           <div class="cover">
@@ -44,18 +45,21 @@
         <ul id="outgoing" class="rows"></ul>
       </div>
       <input id="picker" class="picker" type="file" multiple>
-      <label for="picker" class="choose">Send files</label>
+      <label for="picker" class="choose" data-text="sendFiles">Send files</label>
       <p id="status" class="unseen" role="status"></p>
     </section>
 
     <section aria-labelledby="incoming-title">
-      <h2 id="incoming-title">On the computer</h2>
+      <h2 id="incoming-title" data-text="onComputer">On the computer</h2>
       <ul id="incoming" class="card rows" hidden></ul>
-      <p id="empty" class="empty" hidden>
+      <p id="empty" class="empty" data-text="noFiles" hidden>
         No files here yet. Drop them onto the Wifling program on the computer, then scan the new code.
       </p>
     </section>
   </main>
-  <noscript><p class="offline">Wifling needs JavaScript to send files. Turn it on and reload the page.</p></noscript>
+  <noscript>
+    <p class="offline">Wifling needs JavaScript to send files. Turn it on and reload the page.</p>
+    <p class="offline" lang="ru">Для передачи файлов нужен JavaScript. Включите его и обновите страницу.</p>
+  </noscript>
 </body>
 </html>

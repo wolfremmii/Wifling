@@ -1,6 +1,6 @@
 [package]
 name = "wifling"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Send files between a computer and a phone over Wi-Fi with a QR code"
 repository = "https://github.com/wolfremmii/Wifling"

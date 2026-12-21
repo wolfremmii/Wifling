@@ -7,27 +7,16 @@ const $ = (id) => document.getElementById(id);
 const sender = $("sender");
 const picker = $("picker");
 
-let computer = "the computer";
+let computer = text("computer");
 let receives = true;
 
-function humanSize(bytes) {
-  if (bytes < 1000) return `${bytes} B`;
-  const units = ["KB", "MB", "GB", "TB"];
-  let value = bytes / 1000;
-  let unit = 0;
-  while (value >= 999.95 && unit < units.length - 1) {
-    value /= 1000;
-    unit += 1;
-  }
-  return `${value.toFixed(1)} ${units[unit]}`;
-}
+/** Messages for the answers of the server. */
+const REFUSALS = { 403: "sendOnly", 404: "oldLink", 408: "interrupted", 507: "diskFull" };
 
-const countFiles = (count) => (count === 1 ? "1 file" : `${count} files`);
-
-function createText(className, text) {
+function createText(className, content) {
   const span = document.createElement("span");
   span.className = className;
-  span.textContent = text;
+  span.textContent = content;
   return span;
 }
 
@@ -56,7 +45,7 @@ function enqueue(files) {
   for (const file of files) {
     const row = document.createElement("li");
     row.className = "row";
-    const note = createText("detail", "Waiting");
+    const note = createText("detail", text("waiting"));
     row.append(createText("name", file.name), note);
     $("outgoing").append(row);
     batch.push({ file, row, note, loaded: 0, state: "waiting" });
@@ -87,7 +76,7 @@ function sendNext() {
     } else {
       item.state = "sent";
       item.loaded = item.file.size;
-      item.note.textContent = "Sent";
+      item.note.textContent = text("sent");
     }
     sendNext();
   };
@@ -101,11 +90,10 @@ function sendNext() {
   };
   request.onload = () => {
     if (request.status === 200) finish(null);
-    else if (request.status === 404) finish("This link is out of date. Scan the new code.");
-    else finish(request.responseText || "The computer refused the file.");
+    else finish(text(REFUSALS[request.status] ?? "refused"));
   };
-  request.onerror = () => finish("Not sent, the connection was lost.");
-  request.onabort = () => finish("Not sent, the transfer was stopped.");
+  request.onerror = () => finish(text("interrupted"));
+  request.onabort = () => finish(text("stopped"));
   request.send(item.file);
   draw();
 }
@@ -114,12 +102,12 @@ function addRetry(item) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "retry";
-  button.textContent = "Try again";
-  button.setAttribute("aria-label", `Try again: ${item.file.name}`);
+  button.textContent = text("tryAgain");
+  button.setAttribute("aria-label", text("tryAgainFile", { name: item.file.name }));
   button.onclick = () => {
     button.remove();
     item.row.classList.remove("is-failed");
-    item.note.textContent = "Waiting";
+    item.note.textContent = text("waiting");
     item.state = "waiting";
     sendNext();
   };
@@ -141,15 +129,21 @@ function draw() {
     const position = batch.indexOf(current) + 1;
     showNow({
       title: current.file.name,
-      detail: batch.length > 1 ? `${position} of ${batch.length}` : `Sending to ${computer}`,
+      detail:
+        batch.length > 1
+          ? text("position", { number: position, total: batch.length })
+          : text("sendingTo", { computer }),
       done: current.file.size ? current.loaded / current.file.size : 0,
       loaded: humanSize(current.loaded),
       total: humanSize(current.file.size),
     });
   } else if (batch.length > 0) {
     const size = humanSize(sent.reduce((sum, item) => sum + item.file.size, 0));
-    const result = sent.length ? `${countFiles(sent.length)} sent` : `${countFiles(failed)} not sent`;
-    const detail = sent.length && failed ? `${failed} not sent` : sent.length ? `Saved on ${computer}` : "";
+    const result = sent.length
+      ? text("filesSent", { count: sent.length })
+      : text("filesNotSent", { count: failed });
+    let detail = "";
+    if (sent.length) detail = failed ? text("alsoNotSent", { count: failed }) : text("savedOn", { computer });
     showNow({
       title: featured ? featured.file.name : result,
       detail,
@@ -229,7 +223,7 @@ function showFiles(files) {
       link.className = "row";
       link.href = `files/${file.id}`;
       link.download = file.name;
-      link.setAttribute("aria-label", `Save ${file.name}, ${humanSize(file.size)}`);
+      link.setAttribute("aria-label", text("save", { name: file.name, size: humanSize(file.size) }));
       link.append(
         createText("name", file.name),
         createText("detail", humanSize(file.size)),
@@ -248,7 +242,7 @@ async function refresh() {
     const response = await fetch("api/files");
     if (!response.ok) throw new Error(String(response.status));
     const listing = await response.json();
-    computer = listing.computer;
+    computer = listing.computer || text("computer");
     receives = listing.receives;
     $("computer").textContent = computer;
     sender.hidden = !receives;

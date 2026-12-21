@@ -1,22 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-language="{{language}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Wifling: scan to connect</title>
+  <title data-text="scanPage">Wifling: scan to connect</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <script src="text.js" defer></script>
 </head>
 <body>
   <main class="connect">
     <h1>Wifling</h1>
-    <img class="code" src="qr.svg" alt="QR code with the address of the phone page">
+    <img class="code" src="qr.svg" alt="QR code with the address of the phone page" data-alt="codeAlt">
     <div>
-      <p class="connect-title">Scan with your phone's camera</p>
-      <p class="connect-hint">The phone must be on the same Wi-Fi. Keep the Wifling window open while you send files.</p>
+      <p class="connect-title" data-text="scanTitle">Scan with your phone's camera</p>
+      <p class="connect-hint" data-text="scanHint">The phone must be on the same Wi-Fi. Keep the Wifling window open while you send files.</p>
     </div>
-    <p class="connect-hint">Or open this address: <a class="address" href="{{address}}">{{address}}</a></p>
+    <p class="connect-hint"><span data-text="orOpen">Or open this address:</span> <a class="address" href="{{address}}">{{address}}</a></p>
   </main>
 </body>
 </html>

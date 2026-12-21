@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 (2026-12-21)
+
+- Russian interface. The phone page follows the language of the phone; the program window and the page
+  with the QR code follow the regional format of Windows. `--lang en` or `--lang ru` sets one language
+  everywhere.
+
 ## 0.1.0 (2026-12-21)
 
 The first version.
